@@ -1,17 +1,17 @@
 # SmartStock Restaurant & Employee ERP
 
-Full-stack restaurant inventory, billing, attendance ERP, calendar summary, and sales forecasting system built with **React.js**, **Node.js**, **Express.js**, and **MySQL**.
+Full-stack restaurant inventory, billing, employee attendance ERP, calendar summary, and sales forecasting system built with **React.js**, **Node.js**, **Express.js**, and **MySQL 8.0**.
 
-## Features
+## Key Features
 - **Dashboard & Inventory Management:** Track ingredient stock levels, low-stock alerts, and menu items.
 - **Billing System:** Create table orders with automatic stock deduction and real-time revenue logging to MySQL.
 - **Employee ERP & Attendance:**
-  - Interactive calendar with today/selected highlights and status dots.
-  - Auto-selects the current date on load.
-  - 3 statuses: `Present`, `Absent` (deducts daily wage), and `Absent & Informed` (no salary deduction, 10/year limit with automatic yearly reset).
-  - Overall Summary filterable by Month, Year, or Date Range with printable **Download as PDF**.
+  - Interactive monthly calendar with Today / Selected highlights and attendance indicator dots.
+  - Automatically selects the current date on login/load.
+  - 3 attendance statuses: `Present`, `Absent` (salary deduction), and `Absent & Informed` (no salary deduction, 10/year limit with automatic yearly reset).
+  - Overall Summary filterable by **Month**, **Year**, or **Date Range** with printable **Download as PDF**.
 - **Daily Analysis:** Workforce logistics, late comers, early leavers, working hours, overtime, department/shift breakdowns, 7-day charts, and Revenue Overview.
-- **Calendar Summary:** Click any date (from Dec 1, 2026 onward) to view its complete daily summary, **Number of Sales**, **Most Sold Item**, and employee-wise details.
+- **Calendar Summary:** Click any date (from **Dec 1, 2026** onward) to view its complete daily summary, **Number of Sales**, **Most Sold Item**, and employee-wise details.
 - **Forecasting Analysis:** Future date sales forecast driven by live revenue, historical trend momentum, attendance rate, and productivity.
 
 ## Tech Stack
@@ -23,7 +23,7 @@ Full-stack restaurant inventory, billing, attendance ERP, calendar summary, and 
 ```text
 project 1/
 ├── backend/
-│   ├── server.js          # Express REST API & static file server
+│   ├── server.js          # Express REST API & static frontend server
 │   ├── db.js              # MySQL pool, auto-schema init & seed data
 │   ├── schema.sql         # Standalone MySQL schema
 │   └── pdfGenerator.js    # Printable PDF generator
