@@ -5,7 +5,8 @@ const DB_CONFIG = {
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'smartstock_erp'
+  database: process.env.DB_NAME || 'smartstock_erp',
+  allowPublicKeyRetrieval: true
 };
 
 let pool = null;
@@ -87,7 +88,8 @@ async function initDatabase() {
     host: DB_CONFIG.host,
     port: DB_CONFIG.port,
     user: DB_CONFIG.user,
-    password: DB_CONFIG.password
+    password: DB_CONFIG.password,
+    allowPublicKeyRetrieval: true
   });
 
   await adminConn.query(`CREATE DATABASE IF NOT EXISTS \`${DB_CONFIG.database}\``);
