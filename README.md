@@ -1,5 +1,7 @@
 # SmartStock Restaurant & Employee ERP
 
+**Live Demo:** https://nizar-project-2-production.up.railway.app/
+
 Full-stack restaurant inventory, billing, employee attendance ERP, calendar summary, and sales forecasting system built with **React.js**, **Node.js**, **Express.js**, and **MySQL 8.0**.
 
 ## Key Features
