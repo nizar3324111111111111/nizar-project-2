@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Stock Replenishment System</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css?v=4">
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Initial Data
+    const initialStock = [
+      { id: 'i1', name: 'Burger Buns', stock: 150, unit: 'pcs', threshold: 50 },
+      { id: 'i2', name: 'Beef Patties', stock: 120, unit: 'pcs', threshold: 40 },
+      { id: 'i3', name: 'Lettuce', stock: 5000, unit: 'g', threshold: 1000 },
+      { id: 'i4', name: 'Tomatoes', stock: 4500, unit: 'g', threshold: 1500 },
+      { id: 'i5', name: 'Cheese Slices', stock: 200, unit: 'pcs', threshold: 50 },
+      { id: 'i6', name: 'Potatoes (Fries)', stock: 20000, unit: 'g', threshold: 5000 },
+      { id: 'i7', name: 'Cooking Oil', stock: 15000, unit: 'ml', threshold: 3000 },
+      { id: 'i8', name: 'Pizza Dough', stock: 80, unit: 'pcs', threshold: 20 },
+      { id: 'i9', name: 'Tomato Sauce', stock: 8000, unit: 'ml', threshold: 2000 },
+      { id: 'i10', name: 'Mozzarella', stock: 6000, unit: 'g', threshold: 1500 },
+    ];
+
+    const initialMenuItems = [
+      { id: 'm1', name: 'Classic Burger', price: 999, prepTime: 10, ingredients: [
+        { id: 'i1', qty: 1 }, { id: 'i2', qty: 1 }, { id: 'i3', qty: 30 }, { id: 'i4', qty: 40 }, { id: 'i5', qty: 1 }
+      ]},
+      { id: 'm2', name: 'Double Cheese Burger', price: 1299, prepTime: 12, ingredients: [
+        { id: 'i1', qty: 1 }, { id: 'i2', qty: 2 }, { id: 'i3', qty: 30 }, { id: 'i4', qty: 40 }, { id: 'i5', qty: 2 }
+      ]},
+      { id: 'm3', name: 'French Fries', price: 399, prepTime: 5, ingredients: [
+        { id: 'i6', qty: 200 }, { id: 'i7', qty: 50 }
+      ]},
+      { id: 'm4', name: 'Margherita Pizza', price: 1199, prepTime: 15, ingredients: [
+        { id: 'i8', qty: 1 }, { id: 'i9', qty: 100 }, { id: 'i10', qty: 150 }
+      ]},
+    ];
+
+    const initialEmployees = [
+      { id: 'e1', name: 'John Doe', role: 'Chef', baseSalary: 30000 },
+      { id: 'e2', name: 'Jane Smith', role: 'Waiter', baseSalary: 15000 },
+    ];
+
+    const tables = Array.from({length: 12}, (_, i) => `Table ${i + 1}`);
+
+    // Components
+    const Sidebar = ({ currentView, setCurrentView }) => (
+      <div className="sidebar">
+        <div className="logo-container">
+          <i className="fa-solid fa-boxes-stacked logo-icon"></i>
+          <span className="logo-text">SmartStock</span>
+        </div>
+        
+        <div className={`nav-item ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => setCurrentView('dashboard')}>
+          <i className="fa-solid fa-chart-pie nav-icon"></i> Dashboard
+        </div>
+        <div className={`nav-item ${currentView === 'billing' ? 'active' : ''}`} onClick={() => setCurrentView('billing')}>
+          <i className="fa-solid fa-cash-register nav-icon"></i> Billing System
+        </div>
+        <div className={`nav-item ${currentView === 'analysis' ? 'active' : ''}`} onClick={() => setCurrentView('analysis')}>
+          <i className="fa-solid fa-chart-line nav-icon"></i> Daily Analysis
+        </div>
+        <div className={`nav-item ${currentView === 'calendar_summary' ? 'active' : ''}`} onClick={() => setCurrentView('calendar_summary')}>
+          <i className="fa-solid fa-calendar-days nav-icon"></i> Calendar Summary
+        </div>
+        <div className={`nav-item ${currentView === 'forecasting' ? 'active' : ''}`} onClick={() => setCurrentView('forecasting')}>
+          <i className="fa-solid fa-wand-magic-sparkles nav-icon"></i> Forecasting Analysis
+        </div>
+        
+        <div style={{ margin: '16px 24px', fontSize: '12px', fontWeight: '700', color: 'var(--gray-200)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+          Management
+        </div>
+        
+        <div className={`nav-item ${currentView === 'management' ? 'active' : ''}`} onClick={() => setCurrentView('management')}>
+          <i className="fa-solid fa-boxes-packing nav-icon"></i> Inventory & Menu
+        </div>
+        <div className={`nav-item ${currentView === 'erp' ? 'active' : ''}`} onClick={() => setCurrentView('erp')}>
+          <i className="fa-solid fa-users nav-icon"></i> Employee ERP
+        </div>
+      </div>
+    );
+
+    const showToast = (message, type = 'success') => {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+      const color = type === 'success' ? 'var(--success)' : 'var(--danger)';
+      toast.innerHTML = `<i class="fa-solid ${icon}" style="color:${color}"></i> ${message}`;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.animation = 'slideUp 0.3s ease reverse forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    };
+
+    const Dashboard = ({ stock }) => {
+      const lowStockItems = stock.filter(item => item.stock <= item.threshold);
+      
+      return (
+        <div className="main-content">
+          <div className="header">
+            <h1 className="header-title">Dashboard</h1>
+            <p className="header-subtitle">Overview of your restaurant's inventory</p>
+          </div>
+          
+          <div className="grid-3">
+            <div className="card stat-card">
+              <div className="stat-icon"><i className="fa-solid fa-cubes"></i></div>
+              <div className="stat-content">
+                <h3>{stock.length}</h3>
+                <p>Tracked Ingredients</p>
+              </div>
+            </div>
+            <div className="card stat-card">
+              <div className="stat-icon warning"><i className="fa-solid fa-triangle-exclamation"></i></div>
+              <div className="stat-content">
+                <h3>{lowStockItems.length}</h3>
+                <p>Items Low on Stock</p>
+              </div>
+            </div>
+            <div className="card stat-card">
+              <div className="stat-icon success"><i className="fa-solid fa-check-circle"></i></div>
+              <div className="stat-content">
+                <h3>{stock.length - lowStockItems.length}</h3>
+                <p>Healthy Stock Items</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="card">
+            <div className="card-title">
+              Current Inventory
+              {lowStockItems.length > 0 && <span className="badge warning">Needs Attention</span>}
+            </div>
+            <div className="stock-list">
+              {stock.map(item => {
+                const percent = Math.min((item.stock / (item.threshold * 3)) * 100, 100);
+                const isCritical = item.stock <= item.threshold / 2;
+                const isLow = item.stock <= item.threshold && !isCritical;
+                
+                return (
+                  <div className="stock-item" key={item.id}>
+                    <div className="stock-info">
+                      <div className="stock-icon"><i className="fa-solid fa-box"></i></div>
+                      <div className="stock-details">
+                        <h4>{item.name}</h4>
+                        <p>Min required: {item.threshold} {item.unit}</p>
+                      </div>
+                    </div>
+                    <div className="stock-info">
+                      <div className="progress-container">
+                        <div 
+                          className={`progress-bar ${isCritical ? 'progress-critical' : isLow ? 'progress-low' : 'progress-good'}`}
+                          style={{ width: `${Math.max(percent, 5)}%` }}
+                        ></div>
+                      </div>
+                      <div className="stock-amount" style={{ width: '80px', textAlign: 'right' }}>
+                        {item.stock} {item.unit}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const BillingSystem = ({ stock, setStock, logBill, menuItems }) => {
+      const [selectedTable, setSelectedTable] = useState('');
+      const [billItems, setBillItems] = useState([]);
+      
+      const addItemToBill = (menuItem) => {
+        setBillItems(prev => {
+          const existing = prev.find(i => i.id === menuItem.id);
+          if (existing) {
+            return prev.map(i => i.id === menuItem.id ? { ...i, qty: i.qty + 1 } : i);
+          }
+          return [...prev, { ...menuItem, qty: 1 }];
+        });
+      };
+      
+      const updateQty = (id, delta) => {
+        setBillItems(prev => prev.map(item => {
+          if (item.id === id) {
+            const newQty = Math.max(0, item.qty + delta);
+            return { ...item, qty: newQty };
+          }
+          return item;
+        }).filter(item => item.qty > 0));
+      };
+      
+      const subtotal = billItems.reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const tax = subtotal * 0.08; // 8% tax
+      const total = subtotal + tax;
+      
+      const generateBill = () => {
+        if (!selectedTable) return alert("Please select a table");
+        if (billItems.length === 0) return alert("Please add items to bill");
+        
+        let newStock = [...stock];
+        let stockWarning = false;
+        
+        // Deduct ingredients
+        billItems.forEach(billItem => {
+          for (let i = 0; i < billItem.qty; i++) {
+            billItem.ingredients.forEach(ing => {
+              const stockIdx = newStock.findIndex(s => s.id === ing.id);
+              if (stockIdx >= 0) {
+                newStock[stockIdx].stock -= ing.qty;
+                if (newStock[stockIdx].stock < 0) stockWarning = true;
+              }
+            });
+          }
+        });
+        
+        if (stockWarning) {
+          const confirm = window.confirm("Warning: This order will bring some ingredients below 0. Continue anyway?");
+          if (!confirm) return;
+        }
+        
+        setStock(newStock);
+        
+        logBill({
+          table: selectedTable,
+          items: billItems,
+          total,
+          laborCost: billItems.reduce((acc, item) => acc + (item.prepTime * 1.5), 0) // Adjusted estimated labor cost 
+        });
+        
+        setBillItems([]);
+        setSelectedTable('');
+        
+        showToast('Bill generated and stock updated!');
+      };
+      
+      return (
+        <div className="main-content">
+          <div className="header">
+            <h1 className="header-title">Billing System</h1>
+            <p className="header-subtitle">Create orders and auto-deduct stock</p>
+          </div>
+          
+          <div className="billing-layout">
+            <div className="card">
+              <div className="card-title">Menu Items</div>
+              <div className="menu-grid">
+                {menuItems.map(item => (
+                  <div className="menu-item" key={item.id} onClick={() => addItemToBill(item)}>
+                    <h4>{item.name}</h4>
+                    <p>₹{item.price.toFixed(2)}</p>
+                    <div className="menu-ingredients">
+                      {item.ingredients.length} ingredients uses stock
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            <div className="card bill-summary">
+              <div className="card-title">Current Bill</div>
+              
+              <div className="form-group">
+                <label>Select Table</label>
+                <select value={selectedTable} onChange={e => setSelectedTable(e.target.value)}>
+                  <option value="">-- Choose Table --</option>
+                  {tables.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              
+              <div className="bill-items">
+                {billItems.length === 0 ? (
+                  <p style={{textAlign: 'center', color: 'var(--text-light)', marginTop: '40px'}}>No items added yet</p>
+                ) : (
+                  billItems.map(item => (
+                    <div className="bill-item-row" key={item.id}>
+                      <div className="bill-item-name">{item.name}</div>
+                      <div className="bill-item-qty">
+                        <button className="qty-btn" onClick={() => updateQty(item.id, -1)}>-</button>
+                        <span>{item.qty}</span>
+                        <button className="qty-btn" onClick={() => updateQty(item.id, 1)}>+</button>
+                      </div>
+                      <div className="bill-item-price">₹{(item.price * item.qty).toFixed(2)}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+              
+              <div className="bill-totals">
+                <div className="bill-total-row">
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toFixed(2)}</span>
+                </div>
+                <div className="bill-total-row">
+                  <span>Tax (8%)</span>
+                  <span>₹{tax.toFixed(2)}</span>
+                </div>
+                <div className="bill-total-row grand-total">
+                  <span>Total</span>
+                  <span>₹{total.toFixed(2)}</span>
+                </div>
+              </div>
+              
+              <button 
+                className="btn-primary" 
+                onClick={generateBill} 
+                disabled={billItems.length === 0}
+              >
+                <i className="fa-solid fa-receipt"></i> Generate Bill
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const getLocalToday = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    const Analysis = ({ history, menuItems, stock, todayDate }) => {
+      const [analysisDate, setAnalysisDate] = useState(todayDate);
+      const [data, setData] = useState(null);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState('');
+
+      useEffect(() => {
+        setAnalysisDate(todayDate);
+      }, [todayDate]);
+
+      const fetchAnalysis = async (dateStr) => {
+        setLoading(true);
+        setError('');
+        try {
+          const res = await fetch(`/api/daily-analysis?date=${encodeURIComponent(dateStr)}`);
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || 'Failed to load daily analysis');
+          setData(json);
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        fetchAnalysis(analysisDate);
+      }, [analysisDate, history.length]);
+
+      const ingredientUsage = {};
+      history.forEach(bill => {
+        bill.items.forEach(item => {
+          const menuItem = menuItems.find(m => m.id === item.id);
+          if (menuItem) {
+            menuItem.ingredients.forEach(ing => {
+              ingredientUsage[ing.id] = (ingredientUsage[ing.id] || 0) + (ing.qty * item.qty);
+            });
+          }
+        });
+      });
+
+      const rev = data?.revenueOverview || {
+        todayRevenue: 0, todayLaborCost: 0, grossProfit: 0,
+        weeklyRevenue: 0, monthlyRevenue: 0, yearlyRevenue: 0
+      };
+      const max7DayRev = Math.max(1000, ...(data?.trends?.last7Days || []).map(d => d.revenue));
+
+      const renderTrendPill = (diff, label) => {
+        const cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+        const icon = diff > 0 ? 'fa-arrow-up' : diff < 0 ? 'fa-arrow-down' : 'fa-minus';
+        return (
+          <span className={`trend-pill ${cls}`}>
+            <i className={`fa-solid ${icon}`}></i> {diff > 0 ? `+${diff}%` : `${diff}%`} vs {label}
+          </span>
+        );
+      };
+
+      return (
+        <div className="main-content">
+          <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+            <div>
+              <h1 className="header-title">Daily Analysis</h1>
+              <p className="header-subtitle">Workforce logistics, attendance trends, revenue overview, and usage</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-light)' }}>Analysis Date:</label>
+              <input
+                type="date"
+                value={analysisDate}
+                onChange={e => setAnalysisDate(e.target.value)}
+                style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--gray-200)', fontFamily: 'inherit' }}
+              />
+              <button className="btn-secondary" onClick={() => fetchAnalysis(analysisDate)}>
+                <i className="fa-solid fa-rotate"></i> Refresh
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="card" style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}>
+              <i className="fa-solid fa-circle-exclamation"></i> {error}
+            </div>
+          )}
+
+          {/* Revenue Overview */}
+          <div className="card">
+            <div className="card-title">
+              <span><i className="fa-solid fa-indian-rupee-sign" style={{ color: 'var(--primary-blue)', marginRight: '8px' }}></i>Revenue Overview</span>
+              <span className="badge">{analysisDate}</span>
+            </div>
+            <div className="grid-4" style={{ marginBottom: '16px' }}>
+              <div className="mini-stat">
+                <div className="mini-stat-label">Today's Revenue</div>
+                <div className="mini-stat-value">₹{rev.todayRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+              <div className="mini-stat" style={{ background: '#eff6ff', borderColor: '#bfdbfe' }}>
+                <div className="mini-stat-label">Weekly Revenue</div>
+                <div className="mini-stat-value" style={{ color: 'var(--primary-blue)' }}>₹{rev.weeklyRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+              <div className="mini-stat" style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}>
+                <div className="mini-stat-label">Monthly Revenue</div>
+                <div className="mini-stat-value" style={{ color: '#166534' }}>₹{rev.monthlyRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+              <div className="mini-stat" style={{ background: '#faf5ff', borderColor: '#e9d5ff' }}>
+                <div className="mini-stat-label">Yearly Revenue</div>
+                <div className="mini-stat-value" style={{ color: '#6b21a8' }}>₹{rev.yearlyRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', fontSize: '14px', borderTop: '1px solid var(--gray-100)', paddingTop: '12px' }}>
+              <span>Est. Direct Labor Cost: <strong style={{ color: 'var(--danger)' }}>-₹{rev.todayLaborCost.toFixed(2)}</strong></span>
+              <span>Estimated Gross Profit: <strong style={{ color: 'var(--success)' }}>₹{rev.grossProfit.toFixed(2)}</strong></span>
+            </div>
+          </div>
+
+          {data && (
+            <React.Fragment>
+              {/* Workforce Logistics KPIs */}
+              <div className="grid-4">
+                <div className="card stat-card" style={{ marginBottom: 0 }}>
+                  <div className="stat-icon"><i className="fa-solid fa-users"></i></div>
+                  <div className="stat-content">
+                    <h3>{data.totalEmployees}</h3>
+                    <p>Total Employees</p>
+                  </div>
+                </div>
+                <div className="card stat-card" style={{ marginBottom: 0 }}>
+                  <div className="stat-icon success"><i className="fa-solid fa-user-check"></i></div>
+                  <div className="stat-content">
+                    <h3>{data.presentCount} <span style={{ fontSize: '14px', color: 'var(--success)' }}>({data.presentPct}%)</span></h3>
+                    <p>Present</p>
+                  </div>
+                </div>
+                <div className="card stat-card" style={{ marginBottom: 0 }}>
+                  <div className="stat-icon danger"><i className="fa-solid fa-user-xmark"></i></div>
+                  <div className="stat-content">
+                    <h3>{data.absentCount} <span style={{ fontSize: '14px', color: 'var(--danger)' }}>({data.absentPct}%)</span></h3>
+                    <p>Absent</p>
+                  </div>
+                </div>
+                <div className="card stat-card" style={{ marginBottom: 0 }}>
+                  <div className="stat-icon warning"><i className="fa-solid fa-user-clock"></i></div>
+                  <div className="stat-content">
+                    <h3>{data.absentInformedCount} <span style={{ fontSize: '14px', color: 'var(--warning)' }}>({data.absentInformedPct}%)</span></h3>
+                    <p>Absent & Informed</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Working Hours, Overtime & Trends */}
+              <div className="grid-2">
+                <div className="card">
+                  <div className="card-title">
+                    <span>Working Hours & Overtime Logistics</span>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {renderTrendPill(data.trends.yesterdayDiffPct, 'Yesterday')}
+                      {renderTrendPill(data.trends.lastWeekDiffPct, 'Last Week')}
+                    </div>
+                  </div>
+                  <div className="summary-mini-grid" style={{ marginBottom: '16px' }}>
+                    <div className="mini-stat">
+                      <div className="mini-stat-label">Avg Working Hrs</div>
+                      <div className="mini-stat-value">{data.avgWorkingHours}h</div>
+                    </div>
+                    <div className="mini-stat">
+                      <div className="mini-stat-label">Highest Hrs</div>
+                      <div className="mini-stat-value" style={{ fontSize: '16px' }}>{data.highestWorkingHours.hours}h</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-light)' }}>{data.highestWorkingHours.employeeName}</div>
+                    </div>
+                    <div className="mini-stat">
+                      <div className="mini-stat-label">Lowest Hrs</div>
+                      <div className="mini-stat-value" style={{ fontSize: '16px' }}>{data.lowestWorkingHours.hours}h</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-light)' }}>{data.lowestWorkingHours.employeeName}</div>
+                    </div>
+                    <div className="mini-stat">
+                      <div className="mini-stat-label">Overtime Hrs</div>
+                      <div className="mini-stat-value" style={{ color: 'var(--primary-blue)' }}>{data.totalOvertimeHours}h</div>
+                    </div>
+                  </div>
+                  <div style={{ marginTop: '8px' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-light)', marginBottom: '6px' }}>
+                      Status Distribution ({data.presentPct}% Present · {data.absentInformedPct}% Informed · {data.absentPct}% Absent)
+                    </div>
+                    <div className="stacked-bar">
+                      <div className="stacked-seg-present" style={{ width: `${data.presentPct}%` }}></div>
+                      <div className="stacked-seg-informed" style={{ width: `${data.absentInformedPct}%` }}></div>
+                      <div className="stacked-seg-absent" style={{ width: `${data.absentPct}%` }}></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card">
+                  <div className="card-title">7-Day Attendance Trend (%)</div>
+                  <div className="chart-container" style={{ height: '210px' }}>
+                    {data.trends.last7Days.map(day => (
+                      <div className="chart-bar-group" key={day.date}>
+                        <div style={{ fontSize: '11px', fontWeight: 600, marginBottom: '4px', color: 'var(--gray-800)' }}>{day.presentPct}%</div>
+                        <div className="chart-bar" style={{ height: '100%' }}>
+                          <div className="chart-bar-fill" style={{ height: `${Math.max(4, day.presentPct)}%` }}></div>
+                        </div>
+                        <div className="chart-label">{day.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Late Comers & Early Leavers */}
+              <div className="grid-2">
+                <div className="card">
+                  <div className="card-title">
+                    <span>Late Comers</span>
+                    <span className="badge" style={{ background: '#fef3c7', color: '#92400e' }}>{data.lateComers.count} Late</span>
+                  </div>
+                  {data.lateComers.list.length === 0 ? (
+                    <p style={{ color: 'var(--text-light)', fontSize: '14px' }}>No late arrivals recorded for {analysisDate}.</p>
+                  ) : (
+                    <table className="table">
+                      <thead><tr><th>Employee</th><th>Dept / Shift</th><th>Check-In</th></tr></thead>
+                      <tbody>
+                        {data.lateComers.list.map(e => (
+                          <tr key={e.id}>
+                            <td><strong>{e.name}</strong></td>
+                            <td>{e.department} · {e.shift}</td>
+                            <td style={{ color: 'var(--warning)', fontWeight: 600 }}>{e.checkIn}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+
+                <div className="card">
+                  <div className="card-title">
+                    <span>Early Leavers</span>
+                    <span className="badge" style={{ background: '#fee2e2', color: '#991b1b' }}>{data.earlyLeavers.count} Early</span>
+                  </div>
+                  {data.earlyLeavers.list.length === 0 ? (
+                    <p style={{ color: 'var(--text-light)', fontSize: '14px' }}>No early departures recorded for {analysisDate}.</p>
+                  ) : (
+                    <table className="table">
+                      <thead><tr><th>Employee</th><th>Dept / Shift</th><th>Check-Out</th></tr></thead>
+                      <tbody>
+                        {data.earlyLeavers.list.map(e => (
+                          <tr key={e.id}>
+                            <td><strong>{e.name}</strong></td>
+                            <td>{e.department} · {e.shift}</td>
+                            <td style={{ color: 'var(--danger)', fontWeight: 600 }}>{e.checkOut}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+
+              {/* Department-wise & Shift-wise Attendance */}
+              <div className="grid-2">
+                <div className="card">
+                  <div className="card-title">Department-Wise Attendance</div>
+                  <div className="table-responsive">
+                    <table className="table">
+                      <thead><tr><th>Department</th><th>Present</th><th>Absent</th><th>Informed</th><th>Rate</th></tr></thead>
+                      <tbody>
+                        {data.departmentWise.map(d => (
+                          <tr key={d.name}>
+                            <td><strong>{d.name}</strong> ({d.total})</td>
+                            <td style={{ color: 'var(--success)', fontWeight: 600 }}>{d.present}</td>
+                            <td style={{ color: 'var(--danger)', fontWeight: 600 }}>{d.absent}</td>
+                            <td style={{ color: 'var(--warning)', fontWeight: 600 }}>{d.absentInformed}</td>
+                            <td><span className="badge">{d.attendancePct}%</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="card">
+                  <div className="card-title">Shift-Wise Attendance</div>
+                  <div className="table-responsive">
+                    <table className="table">
+                      <thead><tr><th>Shift</th><th>Present</th><th>Absent</th><th>Informed</th><th>Rate</th></tr></thead>
+                      <tbody>
+                        {data.shiftWise.map(s => (
+                          <tr key={s.name}>
+                            <td><strong>{s.name}</strong> ({s.total})</td>
+                            <td style={{ color: 'var(--success)', fontWeight: 600 }}>{s.present}</td>
+                            <td style={{ color: 'var(--danger)', fontWeight: 600 }}>{s.absent}</td>
+                            <td style={{ color: 'var(--warning)', fontWeight: 600 }}>{s.absentInformed}</td>
+                            <td><span className="badge">{s.attendancePct}%</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* 7-Day Revenue Chart */}
+              <div className="card">
+                <div className="card-title">7-Day Revenue Chart</div>
+                <div className="chart-container" style={{ height: '220px' }}>
+                  {data.trends.last7Days.map(day => {
+                    const h = Math.max(6, (day.revenue / max7DayRev) * 100);
+                    return (
+                      <div className="chart-bar-group" key={day.date}>
+                        <div style={{ fontSize: '10px', fontWeight: 600, marginBottom: '4px', color: 'var(--text-light)' }}>₹{Math.round(day.revenue)}</div>
+                        <div className="chart-bar" style={{ height: '100%' }}>
+                          <div className="chart-bar-fill" style={{ height: `${Math.min(h, 100)}%` }}></div>
+                        </div>
+                        <div className="chart-label">{day.label}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </React.Fragment>
+          )}
+
+          <div className="card">
+            <div className="card-title">Ingredient Usage (Today)</div>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Ingredient Name</th>
+                  <th>Amount Used today</th>
+                  <th>Impact</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.keys(ingredientUsage).length === 0 ? (
+                  <tr>
+                    <td colSpan="3" style={{ textAlign: 'center', color: 'var(--text-light)' }}>No ingredients used yet today</td>
+                  </tr>
+                ) : (
+                  Object.keys(ingredientUsage).map(ingId => (
+                    <tr key={ingId}>
+                      <td>{stock.find(i => i.id === ingId)?.name || ingId}</td>
+                      <td style={{ fontWeight: 600 }}>
+                        {ingredientUsage[ingId]} {stock.find(i => i.id === ingId)?.unit}
+                      </td>
+                      <td><span className="badge">Deducted</span></td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    };
+
+    // Calendar Summary (Whole Daily Summary per Clicked Date + PDF Download)
+    const CalendarSummary = ({ todayDate }) => {
+      const [selectedDate, setSelectedDate] = useState(todayDate);
+      const [calendarMonth, setCalendarMonth] = useState(todayDate.slice(0, 7));
+      const [calendarDays, setCalendarDays] = useState({});
+      const [analysis, setAnalysis] = useState(null);
+      const [dateSummary, setDateSummary] = useState(null);
+      const [loading, setLoading] = useState(false);
+
+      useEffect(() => {
+        setSelectedDate(todayDate);
+        setCalendarMonth(todayDate.slice(0, 7));
+      }, [todayDate]);
+
+      useEffect(() => {
+        fetch(`/api/attendance/calendar?month=${encodeURIComponent(calendarMonth)}`)
+          .then(r => r.json())
+          .then(j => setCalendarDays(j.days || {}))
+          .catch(() => {});
+      }, [calendarMonth]);
+
+      useEffect(() => {
+        setLoading(true);
+        Promise.all([
+          fetch(`/api/daily-analysis?date=${encodeURIComponent(selectedDate)}`).then(r => r.json()),
+          fetch(`/api/attendance/date?date=${encodeURIComponent(selectedDate)}`).then(r => r.json())
+        ])
+          .then(([aJson, dJson]) => {
+            setAnalysis(aJson);
+            setDateSummary(dJson);
+          })
+          .catch(() => {})
+          .finally(() => setLoading(false));
+      }, [selectedDate]);
+
+      const shiftMonth = (delta) => {
+        const [y, m] = calendarMonth.split('-').map(Number);
+        const dt = new Date(y, m - 1 + delta, 1);
+        setCalendarMonth(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
+      };
+
+      const renderCalendarCells = () => {
+        const [y, m] = calendarMonth.split('-').map(Number);
+        const firstWeekday = new Date(y, m - 1, 1).getDay();
+        const totalDays = new Date(y, m, 0).getDate();
+        const cells = [];
+
+        for (let i = 0; i < firstWeekday; i++) {
+          cells.push(<div key={`empty-${i}`} className="calendar-day empty"></div>);
+        }
+        for (let day = 1; day <= totalDays; day++) {
+          const dateStr = `${calendarMonth}-${String(day).padStart(2, '0')}`;
+          const info = calendarDays[dateStr];
+          const isToday = dateStr === todayDate;
+          const isSelected = dateStr === selectedDate;
+          cells.push(
+            <button
+              key={dateStr}
+              type="button"
+              className={`calendar-day ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}`}
+              onClick={() => setSelectedDate(dateStr)}
+            >
+              <span>{day}</span>
+              {info && info.markedCount > 0 && (
+                <div className="calendar-dots">
+                  {info.presentCount > 0 && <span className="cal-dot present"></span>}
+                  {info.absentInformedCount > 0 && <span className="cal-dot informed"></span>}
+                  {info.absentCount > 0 && <span className="cal-dot absent"></span>}
+                </div>
+              )}
+            </button>
+          );
+        }
+        return cells;
+      };
+
+      const monthTitle = (() => {
+        const [y, m] = calendarMonth.split('-').map(Number);
+        return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      })();
+
+      const rev = analysis?.revenueOverview || { todayRevenue: 0, todayLaborCost: 0, grossProfit: 0 };
+      const salesStats = analysis?.salesStats || { numberOfSales: 0, mostSoldItem: { name: 'No sales yet', qty: 0 } };
+
+      return (
+        <div className="main-content">
+          <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h1 className="header-title">Calendar Summary</h1>
+              <p className="header-subtitle">Click any date (Dec 1, 2026 onward) to view its complete daily summary, sales, and top item</p>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => { setSelectedDate('2026-12-01'); setCalendarMonth('2026-12'); }}
+              >
+                <i className="fa-regular fa-calendar"></i> Dec 1, 2026
+              </button>
+            </div>
+          </div>
+
+          <div className="erp-calendar-layout">
+            <div className="card calendar-card">
+              <div className="calendar-header">
+                <button type="button" className="calendar-nav-btn" onClick={() => shiftMonth(-1)}>
+                  <i className="fa-solid fa-chevron-left"></i>
+                </button>
+                <strong style={{ fontSize: '15px', color: 'var(--gray-800)' }}>{monthTitle}</strong>
+                <button type="button" className="calendar-nav-btn" onClick={() => shiftMonth(1)}>
+                  <i className="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+              <div className="calendar-weekdays">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+              </div>
+              <div className="calendar-grid">{renderCalendarCells()}</div>
+              <div className="calendar-legend">
+                <div className="legend-item"><span style={{ width: '10px', height: '10px', borderRadius: '3px', border: '2px solid var(--success)', background: '#f0fdf4', display: 'inline-block' }}></span> Today</div>
+                <div className="legend-item"><span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--primary-blue)', display: 'inline-block' }}></span> Selected</div>
+                <div className="legend-item"><span className="cal-dot present"></span> Present</div>
+                <div className="legend-item"><span className="cal-dot informed"></span> Informed</div>
+                <div className="legend-item"><span className="cal-dot absent"></span> Absent</div>
+              </div>
+            </div>
+
+            <div>
+              {loading && <div className="card">Loading summary for {selectedDate}...</div>}
+
+              {analysis && dateSummary && (
+                <React.Fragment>
+                  <div className="card">
+                    <div className="card-title">
+                      <span>Complete Daily Summary — {selectedDate}</span>
+                      <span className="badge">{analysis.presentPct}% Attendance</span>
+                    </div>
+                    <div className="summary-mini-grid">
+                      <div className="mini-stat" style={{ background: '#eff6ff', borderColor: '#bfdbfe' }}>
+                        <div className="mini-stat-label">Day Revenue</div>
+                        <div className="mini-stat-value" style={{ color: 'var(--primary-blue)' }}>₹{rev.todayRevenue.toFixed(2)}</div>
+                      </div>
+                      <div className="mini-stat">
+                        <div className="mini-stat-label">Number of Sales</div>
+                        <div className="mini-stat-value">{salesStats.numberOfSales}</div>
+                      </div>
+                      <div className="mini-stat" style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}>
+                        <div className="mini-stat-label">Most Sold Item</div>
+                        <div className="mini-stat-value" style={{ fontSize: '15px', color: '#166534' }}>
+                          {salesStats.mostSoldItem.name}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-light)' }}>
+                          {salesStats.mostSoldItem.qty > 0 ? `${salesStats.mostSoldItem.qty} sold` : 'No items sold'}
+                        </div>
+                      </div>
+                      <div className="mini-stat">
+                        <div className="mini-stat-label">Gross Profit</div>
+                        <div className="mini-stat-value" style={{ color: 'var(--success)' }}>₹{rev.grossProfit.toFixed(2)}</div>
+                      </div>
+                      <div className="mini-stat">
+                        <div className="mini-stat-label">Total Staff</div>
+                        <div className="mini-stat-value">{analysis.totalEmployees}</div>
+                      </div>
+                      <div className="mini-stat" style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}>
+                        <div className="mini-stat-label">Present</div>
+                        <div className="mini-stat-value" style={{ color: '#166534' }}>{analysis.presentCount} ({analysis.presentPct}%)</div>
+                      </div>
+                      <div className="mini-stat" style={{ background: '#fef2f2', borderColor: '#fecaca' }}>
+                        <div className="mini-stat-label">Absent</div>
+                        <div className="mini-stat-value" style={{ color: '#991b1b' }}>{analysis.absentCount} ({analysis.absentPct}%)</div>
+                      </div>
+                      <div className="mini-stat" style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
+                        <div className="mini-stat-label">Absent & Informed</div>
+                        <div className="mini-stat-value" style={{ color: '#92400e' }}>{analysis.absentInformedCount} ({analysis.absentInformedPct}%)</div>
+                      </div>
+                      <div className="mini-stat">
+                        <div className="mini-stat-label">Late / Early</div>
+                        <div className="mini-stat-value">{analysis.lateComers.count} / {analysis.earlyLeavers.count}</div>
+                      </div>
+                      <div className="mini-stat">
+                        <div className="mini-stat-label">Avg / OT Hours</div>
+                        <div className="mini-stat-value">{analysis.avgWorkingHours}h / {analysis.totalOvertimeHours}h</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="card">
+                    <div className="card-title">Employee-Wise Details — {selectedDate}</div>
+                    <div className="table-responsive">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>Employee</th>
+                            <th>Department / Shift</th>
+                            <th>Status</th>
+                            <th>Check-In / Out</th>
+                            <th>Hours / OT</th>
+                            <th>Yearly Informed</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dateSummary.employeeDetails.map(emp => (
+                            <tr key={emp.employeeId}>
+                              <td><strong>{emp.name}</strong><br /><span style={{ fontSize: '12px', color: 'var(--text-light)' }}>{emp.role}</span></td>
+                              <td>{emp.department} · {emp.shift}</td>
+                              <td>
+                                <span className="badge" style={{
+                                  background: emp.status === 'present' ? '#dcfce7' : emp.status === 'absent' ? '#fee2e2' : emp.status === 'absent_informed' ? '#fef3c7' : '#f1f5f9',
+                                  color: emp.status === 'present' ? '#166534' : emp.status === 'absent' ? '#991b1b' : emp.status === 'absent_informed' ? '#92400e' : '#475569'
+                                }}>
+                                  {emp.status === 'absent_informed' ? 'Absent & Informed' : emp.status}
+                                </span>
+                                {emp.isLate && <span style={{ marginLeft: '6px', fontSize: '11px', color: 'var(--warning)', fontWeight: 600 }}>Late</span>}
+                                {emp.isEarlyLeave && <span style={{ marginLeft: '6px', fontSize: '11px', color: 'var(--danger)', fontWeight: 600 }}>Early</span>}
+                              </td>
+                              <td>{emp.checkIn || '-'} / {emp.checkOut || '-'}</td>
+                              <td>{emp.workingHours}h / {emp.overtimeHours}h OT</td>
+                              <td>{emp.absentInformedUsed}/10 (Rem: {emp.absentInformedRemaining})</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </React.Fragment>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Forecasting Analysis (Future Date Sales Forecast based on Real-Time Data)
+    const ForecastingAnalysis = ({ todayDate, history }) => {
+      const tomorrow = (() => {
+        const [y, m, d] = todayDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + 1);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      })();
+
+      const [targetDate, setTargetDate] = useState(tomorrow);
+      const [forecast, setForecast] = useState(null);
+      const [loading, setLoading] = useState(true);
+
+      const loadForecast = async (dateStr) => {
+        setLoading(true);
+        try {
+          const res = await fetch(`/api/forecast?targetDate=${encodeURIComponent(dateStr)}&days=14`);
+          const json = await res.json();
+          if (res.ok) setForecast(json);
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        loadForecast(targetDate);
+      }, [targetDate, history.length]);
+
+      const maxSales = Math.max(1000, ...(forecast?.upcoming || []).map(u => u.predictedSales));
+
+      return (
+        <div className="main-content">
+          <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+            <div>
+              <h1 className="header-title">Forecasting Analysis</h1>
+              <p className="header-subtitle">Future date sales forecast powered by real-time revenue, attendance, and trend data</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-light)' }}>Select Future Date:</label>
+              <input
+                type="date"
+                min={todayDate}
+                value={targetDate}
+                onChange={e => setTargetDate(e.target.value)}
+                style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--gray-200)', fontFamily: 'inherit' }}
+              />
+              <button type="button" className="btn-secondary" onClick={() => loadForecast(targetDate)}>
+                <i className="fa-solid fa-rotate"></i> Recalculate
+              </button>
+            </div>
+          </div>
+
+          {loading && !forecast && <div className="card">Calculating sales forecast...</div>}
+
+          {forecast && (
+            <React.Fragment>
+              {/* Selected Future Date Forecast */}
+              <div className="card">
+                <div className="card-title">
+                  <span>Future Date Sales Forecast — {forecast.selectedForecast.date} ({forecast.selectedForecast.dayName})</span>
+                  <span className="badge">Real-Time Model</span>
+                </div>
+                <div className="grid-4" style={{ marginBottom: 0 }}>
+                  <div className="mini-stat" style={{ background: '#eff6ff', borderColor: '#bfdbfe' }}>
+                    <div className="mini-stat-label">Predicted Sales</div>
+                    <div className="mini-stat-value" style={{ color: 'var(--primary-blue)' }}>
+                      ₹{forecast.selectedForecast.predictedSales.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Expected Range</div>
+                    <div className="mini-stat-value" style={{ fontSize: '16px' }}>
+                      ₹{Math.round(forecast.selectedForecast.lowEstimate).toLocaleString('en-IN')} – ₹{Math.round(forecast.selectedForecast.highEstimate).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Expected Orders</div>
+                    <div className="mini-stat-value">{forecast.selectedForecast.expectedOrders}</div>
+                  </div>
+                  <div className="mini-stat" style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}>
+                    <div className="mini-stat-label">Est. Gross Profit</div>
+                    <div className="mini-stat-value" style={{ color: '#166534' }}>
+                      ₹{forecast.selectedForecast.expectedProfit.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Horizon Projections & Real-time Drivers */}
+              <div className="grid-3">
+                <div className="card stat-card">
+                  <div className="stat-icon"><i className="fa-solid fa-calendar-week"></i></div>
+                  <div className="stat-content">
+                    <h3>₹{forecast.weeklyProjectedSales.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</h3>
+                    <p>Next 7 Days Sales Forecast</p>
+                  </div>
+                </div>
+                <div className="card stat-card">
+                  <div className="stat-icon success"><i className="fa-solid fa-calendar"></i></div>
+                  <div className="stat-content">
+                    <h3>₹{forecast.monthlyProjectedSales.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</h3>
+                    <p>Monthly Sales Forecast</p>
+                  </div>
+                </div>
+                <div className="card stat-card">
+                  <div className="stat-icon warning"><i className="fa-solid fa-chart-line"></i></div>
+                  <div className="stat-content">
+                    <h3>₹{forecast.yearlyProjectedSales.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</h3>
+                    <p>Yearly Sales Forecast</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-title">Real-Time Forecasting Drivers</div>
+                <div className="summary-mini-grid" style={{ marginBottom: 0 }}>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Today's Live Revenue</div>
+                    <div className="mini-stat-value">₹{forecast.drivers.todayLiveRevenue.toFixed(2)}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Historical Daily Avg</div>
+                    <div className="mini-stat-value">₹{forecast.drivers.historicalDailyAvg.toFixed(2)}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Today Attendance %</div>
+                    <div className="mini-stat-value">{forecast.drivers.attendancePct}%</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Avg Working Hrs</div>
+                    <div className="mini-stat-value">{forecast.drivers.avgWorkingHours}h</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Trend Momentum</div>
+                    <div className="mini-stat-value">{forecast.drivers.momentumFactor}x</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 14-Day Future Sales Chart */}
+              <div className="card">
+                <div className="card-title">14-Day Future Sales Forecast</div>
+                <div className="chart-container" style={{ height: '240px' }}>
+                  {forecast.upcoming.map(u => {
+                    const h = Math.max(8, (u.predictedSales / maxSales) * 100);
+                    return (
+                      <div className="chart-bar-group" key={u.date}>
+                        <div style={{ fontSize: '10px', fontWeight: 600, marginBottom: '4px', color: 'var(--text-light)' }}>
+                          ₹{Math.round(u.predictedSales)}
+                        </div>
+                        <div className="chart-bar" style={{ height: '100%' }}>
+                          <div className="chart-bar-fill" style={{ height: `${Math.min(h, 100)}%` }}></div>
+                        </div>
+                        <div className="chart-label">{u.date.slice(5)}<br />{u.dayName}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-title">Day-by-Day Future Sales Schedule</div>
+                <div className="table-responsive">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Day</th>
+                        <th>Predicted Sales</th>
+                        <th>Range (Low – High)</th>
+                        <th>Est. Orders</th>
+                        <th>Est. Gross Profit</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {forecast.upcoming.map(u => (
+                        <tr key={u.date}>
+                          <td><strong>{u.date}</strong></td>
+                          <td>{u.dayName}</td>
+                          <td style={{ fontWeight: 700, color: 'var(--primary-blue)' }}>₹{u.predictedSales.toFixed(2)}</td>
+                          <td>₹{u.lowEstimate.toFixed(0)} – ₹{u.highEstimate.toFixed(0)}</td>
+                          <td>{u.expectedOrders}</td>
+                          <td style={{ color: 'var(--success)', fontWeight: 600 }}>₹{u.expectedProfit.toFixed(2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </React.Fragment>
+          )}
+        </div>
+      );
+    };
+
+    // Management Dashboard
+    const ManagementDashboard = ({ stock, setStock, menuItems, setMenuItems }) => {
+      // Stock State
+      const [newStock, setNewStock] = useState({ name: '', stock: '', unit: 'pcs', threshold: '' });
+      // Menu State
+      const [newMenu, setNewMenu] = useState({ name: '', price: '', prepTime: '' });
+      const [newMenuIngredients, setNewMenuIngredients] = useState([]);
+      const [selIng, setSelIng] = useState('');
+      const [selQty, setSelQty] = useState('');
+
+      const addStock = () => {
+        if(!newStock.name || !newStock.stock || !newStock.threshold) return alert('Fill all fields');
+        const id = 'i' + (stock.length + Date.now());
+        setStock(prev => [...prev, { ...newStock, id, stock: Number(newStock.stock), threshold: Number(newStock.threshold) }]);
+        setNewStock({ name: '', stock: '', unit: 'pcs', threshold: '' });
+        showToast('Inventory Added!');
+      };
+
+      const addIngredientToNewMenu = () => {
+        if(!selIng || !selQty) return;
+        setNewMenuIngredients(prev => [...prev, { id: selIng, qty: Number(selQty), name: stock.find(s=>s.id===selIng)?.name }]);
+        setSelQty('');
+      };
+
+      const addMenu = () => {
+        if(!newMenu.name || !newMenu.price || !newMenu.prepTime) return alert('Fill all fields');
+        if(newMenuIngredients.length === 0) return alert('Add at least one ingredient');
+        
+        const id = 'm' + (menuItems.length + Date.now());
+        setMenuItems(prev => [...prev, { 
+          ...newMenu, 
+          id, 
+          price: Number(newMenu.price), 
+          prepTime: Number(newMenu.prepTime),
+          ingredients: newMenuIngredients.map(i => ({id: i.id, qty: i.qty})) 
+        }]);
+        setNewMenu({ name: '', price: '', prepTime: '' });
+        setNewMenuIngredients([]);
+        showToast('Menu Item Added!');
+      };
+
+      return (
+        <div className="main-content">
+          <div className="header">
+            <h1 className="header-title">Management</h1>
+            <p className="header-subtitle">Add new inventory and menu items natively</p>
+          </div>
+
+          <div className="grid-2">
+            <div className="card">
+              <div className="card-title">Add New Inventory Stock</div>
+              <div className="form-group">
+                <label>Ingredient Name</label>
+                <input type="text" value={newStock.name} onChange={e => setNewStock({...newStock, name: e.target.value})} placeholder="e.g. Onions" />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Initial Stock</label>
+                  <input type="number" value={newStock.stock} onChange={e => setNewStock({...newStock, stock: e.target.value})} placeholder="0" />
+                </div>
+                <div className="form-group">
+                  <label>Unit</label>
+                  <select value={newStock.unit} onChange={e => setNewStock({...newStock, unit: e.target.value})}>
+                    <option value="pcs">Pieces (pcs)</option>
+                    <option value="g">Grams (g)</option>
+                    <option value="ml">Milliliters (ml)</option>
+                    <option value="kg">Kilograms (kg)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Low Stock Threshold (Alert limit)</label>
+                <input type="number" value={newStock.threshold} onChange={e => setNewStock({...newStock, threshold: e.target.value})} placeholder="e.g. 50" />
+              </div>
+              <button className="btn-primary" onClick={addStock}>Add Inventory Item</button>
+            </div>
+
+            <div className="card">
+              <div className="card-title">Add New Menu Item</div>
+              <div className="form-group">
+                <label>Menu Item Name</label>
+                <input type="text" value={newMenu.name} onChange={e => setNewMenu({...newMenu, name: e.target.value})} placeholder="e.g. Veggie Burger" />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Price (₹)</label>
+                  <input type="number" value={newMenu.price} onChange={e => setNewMenu({...newMenu, price: e.target.value})} placeholder="0" />
+                </div>
+                <div className="form-group">
+                  <label>Prep Time (mins) - Impacts Labor</label>
+                  <input type="number" value={newMenu.prepTime} onChange={e => setNewMenu({...newMenu, prepTime: e.target.value})} placeholder="10" />
+                </div>
+              </div>
+              
+              <div className="form-row" style={{ alignItems: 'flex-end', marginTop: '16px', borderTop: '1px dashed var(--gray-200)', paddingTop: '16px' }}>
+                <div className="form-group">
+                  <label>Ingredient</label>
+                  <select value={selIng} onChange={e => setSelIng(e.target.value)}>
+                    <option value="">-- Choose --</option>
+                    {stock.map(s => <option key={s.id} value={s.id}>{s.name} ({s.unit})</option>)}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Qty per dish</label>
+                  <input type="number" value={selQty} onChange={e => setSelQty(e.target.value)} placeholder="0" />
+                </div>
+                <button className="btn-primary" style={{ width: 'auto' }} onClick={addIngredientToNewMenu}>Add</button>
+              </div>
+
+              {newMenuIngredients.length > 0 && (
+                <div className="pill-list" style={{ marginBottom: '16px' }}>
+                  {newMenuIngredients.map((ing, idx) => (
+                    <div className="pill" key={idx}>
+                      {ing.name} ({ing.qty})
+                      <button onClick={() => setNewMenuIngredients(prev => prev.filter((_, i) => i !== idx))}><i className="fa-solid fa-xmark"></i></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <button className="btn-primary" onClick={addMenu} style={{ background: 'var(--success)' }}>Create Menu Item</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Employee ERP
+    const EmployeeERP = ({ todayDate }) => {
+      const [selectedDate, setSelectedDate] = useState(todayDate);
+      const [calendarMonth, setCalendarMonth] = useState(todayDate.slice(0, 7));
+      const [calendarDays, setCalendarDays] = useState({});
+      const [dateSummary, setDateSummary] = useState(null);
+      const [newEmp, setNewEmp] = useState({ name: '', role: '', department: 'Kitchen', shift: 'Morning', baseSalary: '' });
+      const [savingId, setSavingId] = useState(null);
+      const [warningBanner, setWarningBanner] = useState('');
+
+      // Overall Summary & Filter State
+      const [filterMode, setFilterMode] = useState('month'); // 'range' | 'month' | 'year'
+      const [filterMonth, setFilterMonth] = useState(todayDate.slice(0, 7));
+      const [filterYear, setFilterYear] = useState(todayDate.slice(0, 4));
+      const [filterStart, setFilterStart] = useState(`${todayDate.slice(0, 7)}-01`);
+      const [filterEnd, setFilterEnd] = useState(todayDate);
+      const [overallSummary, setOverallSummary] = useState(null);
+
+      // Auto-shift to current date whenever todayDate changes (e.g. login on a new day)
+      useEffect(() => {
+        setSelectedDate(todayDate);
+        setCalendarMonth(todayDate.slice(0, 7));
+      }, [todayDate]);
+
+      const fetchCalendar = async (monthStr) => {
+        try {
+          const res = await fetch(`/api/attendance/calendar?month=${encodeURIComponent(monthStr)}`);
+          const json = await res.json();
+          if (res.ok) setCalendarDays(json.days || {});
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      const fetchDateSummary = async (dateStr) => {
+        try {
+          const res = await fetch(`/api/attendance/date?date=${encodeURIComponent(dateStr)}`);
+          const json = await res.json();
+          if (res.ok) setDateSummary(json);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      const buildSummaryQuery = () => {
+        if (filterMode === 'range') {
+          return `startDate=${encodeURIComponent(filterStart)}&endDate=${encodeURIComponent(filterEnd)}`;
+        }
+        if (filterMode === 'year') {
+          return `year=${encodeURIComponent(filterYear)}`;
+        }
+        return `month=${encodeURIComponent(filterMonth)}`;
+      };
+
+      const fetchOverallSummary = async () => {
+        try {
+          const res = await fetch(`/api/attendance/summary?${buildSummaryQuery()}`);
+          const json = await res.json();
+          if (res.ok) setOverallSummary(json);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      useEffect(() => {
+        fetchCalendar(calendarMonth);
+      }, [calendarMonth]);
+
+      useEffect(() => {
+        fetchDateSummary(selectedDate);
+      }, [selectedDate]);
+
+      useEffect(() => {
+        fetchOverallSummary();
+      }, [filterMode, filterMonth, filterYear, filterStart, filterEnd]);
+
+      const addEmployee = async () => {
+        if (!newEmp.name.trim() || !newEmp.role.trim() || !newEmp.baseSalary || Number(newEmp.baseSalary) <= 0) {
+          return showToast('Please fill all employee fields with a valid salary', 'error');
+        }
+        try {
+          const res = await fetch('/api/employees', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...newEmp, baseSalary: Number(newEmp.baseSalary) })
+          });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || 'Failed to add employee');
+          setNewEmp({ name: '', role: '', department: 'Kitchen', shift: 'Morning', baseSalary: '' });
+          showToast('Employee added successfully!');
+          fetchDateSummary(selectedDate);
+          fetchCalendar(calendarMonth);
+          fetchOverallSummary();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      const markAttendance = async (emp, status, overrides = {}) => {
+        if (status === 'absent_informed' && emp.absentInformedUsed >= 10 && emp.status !== 'absent_informed') {
+          const msg = 'Absent & Informed limit completed for this year (10/10)';
+          setWarningBanner(`${emp.name}: ${msg}`);
+          showToast(msg, 'error');
+          return;
+        }
+
+        setWarningBanner('');
+        setSavingId(emp.employeeId);
+        try {
+          const payload = {
+            employeeId: emp.employeeId,
+            date: selectedDate,
+            status,
+            checkIn: overrides.checkIn !== undefined ? overrides.checkIn : emp.checkIn,
+            checkOut: overrides.checkOut !== undefined ? overrides.checkOut : emp.checkOut,
+            overtimeHours: overrides.overtimeHours !== undefined ? Number(overrides.overtimeHours) : emp.overtimeHours
+          };
+
+          const res = await fetch('/api/attendance/mark', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            if (json.code === 'LIMIT_REACHED') setWarningBanner(`${emp.name}: ${json.error}`);
+            throw new Error(json.error || 'Failed to update attendance');
+          }
+          setDateSummary(json.dateSummary);
+          fetchCalendar(calendarMonth);
+          fetchOverallSummary();
+          showToast(`Attendance updated for ${emp.name}`);
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          setSavingId(null);
+        }
+      };
+
+      const shiftCalendarMonth = (delta) => {
+        const [y, m] = calendarMonth.split('-').map(Number);
+        const dt = new Date(y, m - 1 + delta, 1);
+        setCalendarMonth(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
+      };
+
+      const renderCalendarCells = () => {
+        const [y, m] = calendarMonth.split('-').map(Number);
+        const firstWeekday = new Date(y, m - 1, 1).getDay();
+        const totalDays = new Date(y, m, 0).getDate();
+        const cells = [];
+
+        for (let i = 0; i < firstWeekday; i++) {
+          cells.push(<div key={`empty-${i}`} className="calendar-day empty"></div>);
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+          const dateStr = `${calendarMonth}-${String(day).padStart(2, '0')}`;
+          const info = calendarDays[dateStr];
+          const isToday = dateStr === todayDate;
+          const isSelected = dateStr === selectedDate;
+
+          cells.push(
+            <button
+              key={dateStr}
+              type="button"
+              className={`calendar-day ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}`}
+              onClick={() => setSelectedDate(dateStr)}
+              title={info ? `Present: ${info.presentCount}, Absent: ${info.absentCount}, Informed: ${info.absentInformedCount}` : dateStr}
+            >
+              <span>{day}</span>
+              {info && info.markedCount > 0 && (
+                <div className="calendar-dots">
+                  {info.presentCount > 0 && <span className="cal-dot present"></span>}
+                  {info.absentInformedCount > 0 && <span className="cal-dot informed"></span>}
+                  {info.absentCount > 0 && <span className="cal-dot absent"></span>}
+                </div>
+              )}
+            </button>
+          );
+        }
+        return cells;
+      };
+
+      const monthTitle = (() => {
+        const [y, m] = calendarMonth.split('-').map(Number);
+        return new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      })();
+
+      const downloadPdf = () => {
+        window.open(`/api/attendance/summary/pdf?${buildSummaryQuery()}`, '_blank');
+      };
+
+      const employeeDetails = dateSummary?.employeeDetails || [];
+
+      return (
+        <div className="main-content">
+          <div className="header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div>
+              <h1 className="header-title">Employee ERP & Attendance</h1>
+              <p className="header-subtitle">Calendar-driven attendance, leave quota tracking, overall summary, and payroll</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span className="badge" style={{ padding: '6px 12px', fontSize: '13px' }}>
+                <i className="fa-regular fa-calendar-check" style={{ marginRight: '6px' }}></i>
+                Today: {todayDate}
+              </span>
+              {selectedDate !== todayDate && (
+                <button className="btn-secondary" onClick={() => { setSelectedDate(todayDate); setCalendarMonth(todayDate.slice(0, 7)); }}>
+                  Jump to Today
+                </button>
+              )}
+            </div>
+          </div>
+
+          {warningBanner && (
+            <div className="card" style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b', padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span><i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '8px' }}></i>{warningBanner}</span>
+              <button onClick={() => setWarningBanner('')} style={{ background: 'none', border: 'none', color: '#991b1b', cursor: 'pointer', fontWeight: 700 }}>✕</button>
+            </div>
+          )}
+
+          {/* Left Calendar + Right Daily Summary & Employee Attendance */}
+          <div className="erp-calendar-layout">
+            <div className="card calendar-card">
+              <div className="calendar-header">
+                <button type="button" className="calendar-nav-btn" onClick={() => shiftCalendarMonth(-1)}>
+                  <i className="fa-solid fa-chevron-left"></i>
+                </button>
+                <strong style={{ fontSize: '15px', color: 'var(--gray-800)' }}>{monthTitle}</strong>
+                <button type="button" className="calendar-nav-btn" onClick={() => shiftCalendarMonth(1)}>
+                  <i className="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+
+              <div className="calendar-weekdays">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+              </div>
+              <div className="calendar-grid">
+                {renderCalendarCells()}
+              </div>
+
+              <div className="calendar-legend">
+                <div className="legend-item"><span style={{ width: '10px', height: '10px', borderRadius: '3px', border: '2px solid var(--success)', background: '#f0fdf4', display: 'inline-block' }}></span> Today</div>
+                <div className="legend-item"><span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--primary-blue)', display: 'inline-block' }}></span> Selected</div>
+                <div className="legend-item"><span className="cal-dot present"></span> Present</div>
+                <div className="legend-item"><span className="cal-dot informed"></span> Informed</div>
+                <div className="legend-item"><span className="cal-dot absent"></span> Absent</div>
+              </div>
+            </div>
+
+            <div>
+              {/* Complete Daily Summary for Selected Date */}
+              <div className="card">
+                <div className="card-title">
+                  <span>Daily Summary — {selectedDate} {selectedDate === todayDate && <span className="badge" style={{ marginLeft: '8px', background: '#dcfce7', color: '#166534' }}>Today</span>}</span>
+                  <span style={{ fontSize: '12px', color: 'var(--text-light)' }}>Click any calendar date to inspect</span>
+                </div>
+
+                <div className="summary-mini-grid">
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Total Staff</div>
+                    <div className="mini-stat-value">{dateSummary?.totalEmployees ?? 0}</div>
+                  </div>
+                  <div className="mini-stat" style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}>
+                    <div className="mini-stat-label">Present</div>
+                    <div className="mini-stat-value" style={{ color: '#166534' }}>{dateSummary?.presentCount ?? 0}</div>
+                  </div>
+                  <div className="mini-stat" style={{ background: '#fef2f2', borderColor: '#fecaca' }}>
+                    <div className="mini-stat-label">Absent</div>
+                    <div className="mini-stat-value" style={{ color: '#991b1b' }}>{dateSummary?.absentCount ?? 0}</div>
+                  </div>
+                  <div className="mini-stat" style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
+                    <div className="mini-stat-label">Absent & Informed</div>
+                    <div className="mini-stat-value" style={{ color: '#92400e' }}>{dateSummary?.absentInformedCount ?? 0}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Late Entries</div>
+                    <div className="mini-stat-value" style={{ color: 'var(--warning)' }}>{dateSummary?.lateEntries ?? 0}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Working Hours</div>
+                    <div className="mini-stat-value" style={{ color: 'var(--primary-blue)' }}>{dateSummary?.totalWorkingHours ?? 0}h</div>
+                  </div>
+                </div>
+
+                {/* Employee-wise Attendance Details for Selected Date */}
+                <div className="stock-list">
+                  {employeeDetails.map(emp => {
+                    const limitReached = emp.absentInformedUsed >= 10 && emp.status !== 'absent_informed';
+                    return (
+                      <div className="stock-item" key={emp.employeeId} style={{ flexWrap: 'wrap', gap: '12px' }}>
+                        <div className="stock-details" style={{ minWidth: '200px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <h4 style={{ margin: 0 }}>{emp.name}</h4>
+                            <span className={`quota-badge ${emp.absentInformedUsed >= 10 ? 'exhausted' : ''}`}>
+                              Informed Used: {emp.absentInformedUsed}/10 (Rem: {emp.absentInformedRemaining})
+                            </span>
+                          </div>
+                          <p style={{ marginTop: '3px' }}>
+                            {emp.role} · {emp.department} · {emp.shift} Shift
+                            {emp.status === 'present' && ` · ${emp.workingHours}h`}
+                            {emp.isLate && <span style={{ color: 'var(--warning)', fontWeight: 600 }}> · Late</span>}
+                            {emp.isEarlyLeave && <span style={{ color: 'var(--danger)', fontWeight: 600 }}> · Early Leave</span>}
+                          </p>
+                          {limitReached && (
+                            <div className="limit-warning-text">
+                              <i className="fa-solid fa-circle-exclamation"></i>
+                              Absent & Informed limit completed for this year (10/10)
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="attendance-controls" style={{ flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            disabled={savingId === emp.employeeId}
+                            className={`attendance-btn ${emp.status === 'present' ? 'active-present' : ''}`}
+                            onClick={() => markAttendance(emp, 'present')}
+                          >Present</button>
+
+                          <button
+                            type="button"
+                            disabled={savingId === emp.employeeId}
+                            className={`attendance-btn ${emp.status === 'absent' ? 'active-absent' : ''}`}
+                            onClick={() => markAttendance(emp, 'absent', { overtimeHours: 0 })}
+                          >Absent</button>
+
+                          <button
+                            type="button"
+                            disabled={savingId === emp.employeeId || limitReached}
+                            title={limitReached ? 'Absent & Informed limit completed for this year (10/10)' : 'No salary deduction'}
+                            className={`attendance-btn ${emp.status === 'absent_informed' ? 'active-informed' : ''}`}
+                            onClick={() => markAttendance(emp, 'absent_informed', { overtimeHours: 0 })}
+                          >Absent & Informed</button>
+
+                          {emp.status === 'present' && (
+                            <React.Fragment>
+                              <input
+                                type="time"
+                                className="time-input-inline"
+                                title="Check-in time"
+                                value={emp.checkIn || ''}
+                                onChange={e => markAttendance(emp, 'present', { checkIn: e.target.value })}
+                              />
+                              <input
+                                type="time"
+                                className="time-input-inline"
+                                title="Check-out time"
+                                value={emp.checkOut || ''}
+                                onChange={e => markAttendance(emp, 'present', { checkOut: e.target.value })}
+                              />
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                placeholder="OT Hrs"
+                                className="overtime-input form-group"
+                                style={{ marginBottom: 0 }}
+                                value={emp.overtimeHours || ''}
+                                onChange={e => markAttendance(emp, 'present', { overtimeHours: e.target.value || 0 })}
+                              />
+                            </React.Fragment>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Overall Summary + PDF Download */}
+          <div className="card">
+            <div className="card-title" style={{ flexWrap: 'wrap', gap: '12px' }}>
+              <span><i className="fa-solid fa-file-lines" style={{ color: 'var(--primary-blue)', marginRight: '8px' }}></i>Overall Attendance & Payroll Summary</span>
+              <button type="button" className="btn-pdf" onClick={downloadPdf}>
+                <i className="fa-solid fa-file-pdf"></i> Download as PDF
+              </button>
+            </div>
+
+            <div className="filter-bar">
+              <div className="form-group">
+                <label>Filter By</label>
+                <select value={filterMode} onChange={e => setFilterMode(e.target.value)}>
+                  <option value="month">Month</option>
+                  <option value="year">Year</option>
+                  <option value="range">Date Range</option>
+                </select>
+              </div>
+
+              {filterMode === 'month' && (
+                <div className="form-group">
+                  <label>Select Month</label>
+                  <input type="month" value={filterMonth} onChange={e => setFilterMonth(e.target.value)} />
+                </div>
+              )}
+
+              {filterMode === 'year' && (
+                <div className="form-group">
+                  <label>Select Year</label>
+                  <input type="number" min="2020" max="2035" value={filterYear} onChange={e => setFilterYear(e.target.value)} />
+                </div>
+              )}
+
+              {filterMode === 'range' && (
+                <React.Fragment>
+                  <div className="form-group">
+                    <label>Start Date</label>
+                    <input type="date" value={filterStart} onChange={e => setFilterStart(e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label>End Date</label>
+                    <input type="date" value={filterEnd} onChange={e => setFilterEnd(e.target.value)} />
+                  </div>
+                </React.Fragment>
+              )}
+            </div>
+
+            {overallSummary && (
+              <React.Fragment>
+                <div className="summary-mini-grid">
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Total Employees</div>
+                    <div className="mini-stat-value">{overallSummary.totalEmployees}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Total Present Days</div>
+                    <div className="mini-stat-value" style={{ color: '#166534' }}>{overallSummary.totalPresentDays}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Total Absent Days</div>
+                    <div className="mini-stat-value" style={{ color: '#991b1b' }}>{overallSummary.totalAbsentDays}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Absent & Informed</div>
+                    <div className="mini-stat-value" style={{ color: '#92400e' }}>{overallSummary.totalAbsentInformedDays}</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Attendance %</div>
+                    <div className="mini-stat-value" style={{ color: 'var(--primary-blue)' }}>{overallSummary.attendancePercentage}%</div>
+                  </div>
+                  <div className="mini-stat">
+                    <div className="mini-stat-label">Salary Deductions</div>
+                    <div className="mini-stat-value" style={{ color: 'var(--danger)' }}>₹{overallSummary.totalSalaryDeductions.toFixed(2)}</div>
+                  </div>
+                </div>
+
+                <div className="table-responsive">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Employee</th>
+                        <th>Base Salary</th>
+                        <th>Present</th>
+                        <th>Absent</th>
+                        <th>Absent & Informed</th>
+                        <th>Yearly Quota</th>
+                        <th>Hours / OT</th>
+                        <th>Deductions</th>
+                        <th>Net Pay</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {overallSummary.employeeSummary.map(emp => (
+                        <tr key={emp.id}>
+                          <td>
+                            <strong>{emp.name}</strong><br />
+                            <span style={{ fontSize: '12px', color: 'var(--text-light)' }}>{emp.role} · {emp.department}</span>
+                          </td>
+                          <td>₹{emp.baseSalary.toFixed(2)}</td>
+                          <td style={{ color: 'var(--success)', fontWeight: 600 }}>{emp.presentDays}</td>
+                          <td style={{ color: 'var(--danger)', fontWeight: 600 }}>{emp.absentDays}</td>
+                          <td style={{ color: 'var(--warning)', fontWeight: 600 }}>{emp.absentInformedDays}</td>
+                          <td>
+                            <span className={`quota-badge ${emp.absentInformedUsedYear >= 10 ? 'exhausted' : ''}`}>
+                              {emp.absentInformedUsedYear}/10 (Rem: {emp.absentInformedRemainingYear})
+                            </span>
+                          </td>
+                          <td>{emp.totalWorkingHours}h / {emp.overtimeHours}h OT</td>
+                          <td style={{ color: emp.salaryDeduction > 0 ? 'var(--danger)' : 'var(--text-light)', fontWeight: 600 }}>
+                            -₹{emp.salaryDeduction.toFixed(2)}
+                          </td>
+                          <td style={{ fontWeight: 700, color: 'var(--primary-blue)' }}>₹{emp.netPay.toFixed(2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </React.Fragment>
+            )}
+          </div>
+
+          {/* Add New Employee */}
+          <div className="card">
+            <div className="card-title">Add New Employee</div>
+            <div className="form-row" style={{ flexWrap: 'wrap' }}>
+              <div className="form-group">
+                <label>Full Name</label>
+                <input type="text" value={newEmp.name} onChange={e => setNewEmp({ ...newEmp, name: e.target.value })} placeholder="e.g. Alice Cook" />
+              </div>
+              <div className="form-group">
+                <label>Role</label>
+                <input type="text" value={newEmp.role} onChange={e => setNewEmp({ ...newEmp, role: e.target.value })} placeholder="e.g. Cashier" />
+              </div>
+              <div className="form-group">
+                <label>Department</label>
+                <select value={newEmp.department} onChange={e => setNewEmp({ ...newEmp, department: e.target.value })}>
+                  <option value="Kitchen">Kitchen</option>
+                  <option value="Service">Service</option>
+                  <option value="Front Desk">Front Desk</option>
+                  <option value="Operations">Operations</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Shift</label>
+                <select value={newEmp.shift} onChange={e => setNewEmp({ ...newEmp, shift: e.target.value })}>
+                  <option value="Morning">Morning (09:00-17:00)</option>
+                  <option value="Evening">Evening (14:00-22:00)</option>
+                  <option value="Night">Night (22:00-06:00)</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Base Monthly Salary (₹)</label>
+                <input type="number" value={newEmp.baseSalary} onChange={e => setNewEmp({ ...newEmp, baseSalary: e.target.value })} placeholder="15000" />
+              </div>
+            </div>
+            <button className="btn-primary" style={{ maxWidth: '240px' }} onClick={addEmployee}>Add Employee</button>
+          </div>
+        </div>
+      );
+    };
+
+    const App = () => {
+      const [currentView, setCurrentView] = useState('dashboard');
+      const [stock, setStock] = useState(initialStock);
+      const [menuItems, setMenuItems] = useState(initialMenuItems);
+      const [history, setHistory] = useState([]); // bill history
+      const [todayDate, setTodayDate] = useState(getLocalToday());
+
+      const syncCurrentDate = async () => {
+        const localToday = getLocalToday();
+        setTodayDate(localToday);
+        try {
+          const res = await fetch('/api/health');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.today) setTodayDate(data.today);
+          }
+        } catch {
+          // fallback to localToday
+        }
+      };
+
+      useEffect(() => {
+        syncCurrentDate();
+        const onFocus = () => syncCurrentDate();
+        window.addEventListener('focus', onFocus);
+        const timer = setInterval(syncCurrentDate, 60000);
+        return () => {
+          window.removeEventListener('focus', onFocus);
+          clearInterval(timer);
+        };
+      }, []);
+
+      const logBill = async (billData) => {
+        const timestamp = new Date().toISOString();
+        setHistory(prev => [...prev, { ...billData, timestamp }]);
+        try {
+          await fetch('/api/revenue', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              date: todayDate,
+              table: billData.table,
+              total: billData.total,
+              laborCost: billData.laborCost,
+              items: billData.items
+            })
+          });
+        } catch (err) {
+          console.error('Failed to persist revenue:', err);
+        }
+      };
+
+      return (
+        <React.Fragment>
+          <Sidebar currentView={currentView} setCurrentView={setCurrentView} />
+          {currentView === 'dashboard' && <Dashboard stock={stock} />}
+          {currentView === 'billing' && <BillingSystem stock={stock} setStock={setStock} logBill={logBill} menuItems={menuItems} />}
+          {currentView === 'analysis' && <Analysis history={history} menuItems={menuItems} stock={stock} todayDate={todayDate} />}
+          {currentView === 'calendar_summary' && <CalendarSummary todayDate={todayDate} />}
+          {currentView === 'forecasting' && <ForecastingAnalysis todayDate={todayDate} history={history} />}
+          {currentView === 'management' && <ManagementDashboard stock={stock} setStock={setStock} menuItems={menuItems} setMenuItems={setMenuItems} />}
+          {currentView === 'erp' && <EmployeeERP todayDate={todayDate} />}
+        </React.Fragment>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
